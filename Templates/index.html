@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ERP Chatbot</title>
+<style>
+body { font-family: Arial; background:#f4f4f4; text-align:center; }
+#chat { width:60%; margin:auto; background:white; padding:15px; height:400px; overflow-y:scroll; }
+.user { text-align:right; color:blue; }
+.bot { text-align:left; color:green; }
+</style>
+</head>
+
+<body>
+
+<h2>ERP Academic Assistant</h2>
+<h4>Welcome {{name}} ({{role}})</h4>
+
+<div id="chat"></div>
+
+<br>
+<input id="msg" placeholder="Ask something...">
+<button onclick="send()">Send</button>
+<a href="/logout"><button>Logout</button></a>
+
+<script>
+let waitingForSubject = false;
+let actionType = "";
+
+function addMsg(text, cls){
+  let div = document.createElement("div");
+  div.className = cls;
+  div.innerText = text;
+  document.getElementById("chat").appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function send(){
+  let m = document.getElementById("msg").value.toLowerCase();
+  addMsg(m, "user");
+
+  if(waitingForSubject){
+    fetch(`/${actionType}/${m}`)
+    .then(r=>r.json())
+    .then(d=>{
+      if(d.attendance){
+        addMsg("Your attendance in "+d.subject+" is "+d.attendance+"%","bot");
+      } else {
+        addMsg(d.result,"bot");
+      }
+    });
+
+    waitingForSubject = false;
+    document.getElementById("msg").value="";
+    return;
+  }
+
+  if(m.includes("attendance")){
+    actionType = "attendance";
+    waitingForSubject = true;
+
+    fetch('/subjects')
+    .then(r=>r.json())
+    .then(d=>{
+      addMsg("Please specify the subject.","bot");
+      addMsg("Available subjects: "+d.join(", "),"bot");
+    });
+  }
+
+  else if(m.includes("eligibility")){
+    actionType = "eligibility";
+    waitingForSubject = true;
+
+    fetch('/subjects')
+    .then(r=>r.json())
+    .then(d=>{
+      addMsg("For which subject?","bot");
+      addMsg("Available subjects: "+d.join(", "),"bot");
+    });
+  }
+
+  else if(m.includes("event")){
+    fetch('/events')
+    .then(r=>r.json())
+    .then(d=>{
+      let out="";
+      d.forEach(e=> out+= e.title+" - "+e.date+"\n");
+      addMsg(out,"bot");
+    });
+  }
+
+  else if(m.includes("timetable")){
+    fetch('/timetable')
+    .then(r=>r.json())
+    .then(d=>{
+      let out="";
+      d.forEach(t=> out+= t.day+" | "+t.subject+" | "+t.room+"\n");
+      addMsg(out,"bot");
+    });
+  }
+
+  else{
+    addMsg("I can help with attendance, eligibility, events, timetable.","bot");
+  }
+
+  document.getElementById("msg").value="";
+}
+</script>
+
+</body>
+</html>
